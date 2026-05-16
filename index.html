@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bleach Calc</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        :root {
+            --bg-blue: #7cb5ec; 
+            --glass-bg: #f8f9fa;
+            --text-dark: #333;
+            --accent-blue: #007bff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .calculator-frame {
+            background-color: var(--bg-blue);
+            width: 100%;
+            max-width: 420px;
+            padding: 30px;
+            border-radius: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        }
+
+        h2 { color: white; text-align: center; font-size: 1.3rem; margin-bottom: 20px; text-transform: uppercase; }
+
+        .input-group { margin-bottom: 15px; }
+
+        label { display: block; color: white; font-weight: 600; margin-bottom: 6px; font-size: 0.8rem; padding-left: 15px; }
+
+        input, select {
+            width: 100%;
+            background: var(--glass-bg);
+            border: none;
+            padding: 12px 20px;
+            border-radius: 30px;
+            font-size: 0.95rem;
+            box-shadow: inset 0 4px 8px rgba(0,0,0,0.1);
+            box-sizing: border-box;
+            color: var(--text-dark);
+        }
+
+        .divider { text-align: center; color: white; font-size: 0.7rem; font-weight: bold; margin: 10px 0; opacity: 0.8; }
+
+        .result-screen {
+            background: #ffffff;
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 25px;
+            text-align: center;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            display: none;
+        }
+
+        .res-section { margin-bottom: 15px; }
+        .res-label { font-size: 0.85rem; color: #666; margin-bottom: 2px; }
+        .res-value { font-size: 1.4rem; font-weight: 800; color: var(--accent-blue); display: block; }
+
+        .footer-note { color: rgba(255,255,255,0.8); font-size: 0.7rem; text-align: center; margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="calculator-frame">
+    <h2>Bleach Calculator</h2>
+    
+    <div class="input-group">
+        <label>Stock Bleach (%)</label>
+        <input type="number" id="cStock" value="5" step="0.1" oninput="calculate('water')">
+    </div>
+
+    <div class="input-group">
+        <label>Target Concentration</label>
+        <select id="targetStrength" onchange="clearAndRecalc()">
+            <option value="0.5">0.5% (Disinfection)</option>
+            <option value="0.05">0.05% (Cleaning)</option>
+        </select>
+    </div>
+
+    <div class="input-group">
+        <label>Option A: Volume of Water (L)</label>
+        <input type="number" id="vWater" placeholder="Liters of water to use" oninput="calculate('water')">
+    </div>
+
+    <div class="divider">--- OR ---</div>
+
+    <div class="input-group">
+        <label>Option B: Total Solution Volume (L)</label>
+        <input type="number" id="vTotal" placeholder="Final volume desired" oninput="calculate('total')">
+    </div>
+
+    <div id="results" class="result-screen">
+        <div class="res-section">
+            <span class="res-label">Add Bleach Amount:</span>
+            <span id="bleachOutput" class="res-value">0</span>
+        </div>
+        <div class="res-section">
+            <span class="res-label">Into Water Volume:</span>
+            <span id="waterOutput" class="res-value">0</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Offline Service Worker Registration
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('serviceWorker.js');
+        });
+    }
+
+    function clearAndRecalc() {
+        document.getElementById('vWater').value = "";
+        document.getElementById('vTotal').value = "";
+        document.getElementById('results').style.display = 'none';
+    }
+
+    function calculate(mode) {
+        const C1 = parseFloat(document.getElementById('cStock').value);
+        const C2 = parseFloat(document.getElementById('targetStrength').value);
+        const resDiv = document.getElementById('results');
+        const bleachOut = document.getElementById('bleachOutput');
+        const waterOut = document.getElementById('waterOutput');
+
+        if (isNaN(C1) || isNaN(C2) || C1 <= C2) { resDiv.style.display = 'none'; return; }
+
+        let vBleach = 0, vWater = 0;
+
+        if (mode === 'water') {
+            vWater = parseFloat(document.getElementById('vWater').value);
+            document.getElementById('vTotal').value = ""; 
+            if (vWater > 0) vBleach = (C2 * vWater) / (C1 - C2);
+        } else {
+            const Vt = parseFloat(document.getElementById('vTotal').value);
+            document.getElementById('vWater').value = ""; 
+            if (Vt > 0) {
+                vBleach = (C2 * Vt) / C1;
+                vWater = Vt - vBleach;
+            }
+        }
+
+        if (vBleach > 0) {
+            bleachOut.innerText = vBleach < 1 ? (vBleach * 1000).toFixed(0) + " ml" : vBleach.toFixed(2) + " L";
+            waterOut.innerText = vWater.toFixed(2) + " L";
+            resDiv.style.display = 'block';
+        } else {
+            resDiv.style.display = 'none';
+        }
+    }
+</script>
+</body>
+</html>
